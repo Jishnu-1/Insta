@@ -1,0 +1,43 @@
+<h1><%= @user.name %></h1>
+<p><strong>Email:</strong> <%= @user.email %></p>
+
+<p>
+  <%= link_to "Edit User", edit_user_path(@user) %> |
+  <%= link_to "All Users", users_path %> |
+  <%= link_to "New Post for #{@user.name}", new_user_post_path(@user) %>
+</p>
+
+<hr>
+
+<h2><%= @user.name %>'s Posts</h2>
+
+<% if @user.posts.exists? %>
+  <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Status</th>
+        <th>Created At</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @user.posts.order(created_at: :desc).each do |post| %>
+        <tr>
+          <td><%= link_to (post.title.presence || "(no title)"), post %></td>
+          <td><%= post.status %></td>
+          <td><%= post.created_at&.to_s(:db) || "-" %></td>
+          <td>
+            <%= link_to "Show", post %> |
+            <%= link_to "Edit", edit_post_path(post) %> |
+            <%= button_to "Delete", post_path(post),
+                          method: :delete,
+                          data: { confirm: "Delete this post?" } %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p>No posts yet.</p>
+<% end %>

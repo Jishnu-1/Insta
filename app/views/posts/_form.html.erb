@@ -1,0 +1,26 @@
+<%# Locals: post, user %>
+<%= render "shared/errors", record: post %>
+
+<% if user.present? %>
+  <%# Nested: /users/:user_id/posts %>
+  <%= form_with model: [user, post], local: true do |f| %>
+    <%= render "fields", f: f %>
+    <div>
+      <%= f.submit(post.new_record? ? "Create Post" : "Update Post") %>
+    </div>
+  <% end %>
+<% else %>
+  <%# Top-level: /posts (allow selecting a user) %>
+  <%= form_with model: post, local: true do |f| %>
+    <div>
+      <%= f.label :user_id, "Author" %><br>
+      <%= f.collection_select :user_id, User.order(:name), :id, :name, prompt: "Select user" %>
+    </div>
+
+    <%= render "fields", f: f %>
+
+    <div>
+      <%= f.submit(post.new_record? ? "Create Post" : "Update Post") %>
+    </div>
+  <% end %>
+<% end %>

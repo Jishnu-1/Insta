@@ -1,0 +1,18 @@
+<%# Locals: user %>
+<%= render "shared/errors", record: user %>
+
+<%= form_with model: user, local: true do |f| %>
+  <div>
+    <%= f.label :name %><br>
+    <%= f.text_field :name, required: true %>
+  </div>
+
+  <div>
+    <%= f.label :email %><br>
+    <%= f.email_field :email, required: true %>
+  </div>
+
+  <div>
+    <%= f.submit(user.new_record? ? "Create User" : "Update User") %>
+  </div>
+<% end %>

@@ -1,0 +1,17 @@
+<%# Local: f (form builder) %>
+<div>
+  <%= f.label :title %><br>
+  <%= f.text_field :title %>
+</div>
+
+<div>
+  <%= f.label :status %><br>
+  <%= f.select :status,
+               options_for_select([["Draft","draft"],["Published","published"],["Archived","archived"]], f.object.status),
+               include_blank: false %>
+</div>
+
+<div>
+  <%= f.label :body %><br>
+  <%= f.text_area :body, rows: 10, cols: 80 %>
+</div>

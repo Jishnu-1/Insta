@@ -1,0 +1,30 @@
+<h1>Users</h1>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Email</th>
+      <th>Posts</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @users.each do |user| %>
+      <tr>
+        <td><%= user.name %></td>
+        <td><%= user.email %></td>
+        <td><%= link_to "#{user.posts.count} posts", user_posts_path(user) %></td>
+        <td>
+          <%= link_to "Show", user %> |
+          <%= link_to "Edit", edit_user_path(user) %> |
+          <%= button_to "Delete", user_path(user),
+                        method: :delete,
+                        form: { data: { turbo_confirm: "Delete this user and their posts?" } } %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<p><%= link_to "New User", new_user_path %></p>

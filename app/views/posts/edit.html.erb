@@ -1,0 +1,10 @@
+<h1>Edit Post</h1>
+<%= render "form", post: @post, user: @user %>
+
+<p>
+  <%= link_to "Show", @post %> |
+  <% if @user %>
+    <%= link_to "Back", user_posts_path(@user) %>
+  <% else %>
+    <%= link_to "Back", posts_path %>
+  <% end %>
