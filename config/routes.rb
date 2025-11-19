@@ -1,4 +1,5 @@
 Rails.application.routes.draw do
+  devise_for :users
   resources :users do
     resources :posts
   end
@@ -11,7 +12,9 @@ Rails.application.routes.draw do
     member do
       put :publish
       put :archive
+      post :toggle_like
     end
+    resources :comments, only: [:create, :destroy]
   end
 
   root "posts#index"

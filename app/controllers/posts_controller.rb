@@ -1,10 +1,13 @@
 class PostsController < ApplicationController
   before_action :set_user
-  before_action :set_post, only: [:show, :edit, :update, :destroy, :publish, :archive]
+  before_action :authenticate_user!, only: [:new, :create, :edit, :update, :destroy, :publish, :archive, :toggle_like]
+  before_action :set_post, only: [:show, :edit, :update, :destroy, :publish, :archive, :toggle_like]
+  before_action :authorize_post_owner, only: [:edit, :update, :destroy, :publish, :archive]
 
   def index
-    scope  = (@user ? @user.posts : Post)
-    @posts = scope.order(created_at: :desc)
+    # Show all published posts whether signed in or not (social media feed)
+    @posts = Post.where(status: 'published').includes(:user).order(created_at: :desc)
+    @show_all_users = true
   end
 
   def published
@@ -20,31 +23,32 @@ class PostsController < ApplicationController
   end
 
   def new
-    @post = (@user ? @user.posts.build : Post.new)
-    @post.status ||= 'draft'
-  end
-
-  def create
-    @post = (@user ? @user.posts.build(post_params_without_user) : Post.new(post_params))
-    @post.status = 'draft' if @post.status.blank?
-
-    if @post.save
-      redirect_to redirect_target(@post), notice: "Post created."
+    if user_signed_in?
+      # Always assign post to current user for new post creation
+      @user = current_user  # Set @user for form to use nested style
+      @post = @user.posts.build
+      @post.status ||= 'draft'
     else
-      flash.now[:alert] = "Please correct the errors below."
-      render :new, status: :unprocessable_entity
+      # This shouldn't happen due to authentication filter, but just in case
+      redirect_to new_user_session_path, alert: "You must be signed in to create posts."
     end
   end
 
-  def edit; end
+  def create
+    if user_signed_in?
+      # Always assign post to current user - prevent user spoofing
+      @post = current_user.posts.build(post_params_without_user)
+      @post.status = 'draft' if @post.status.blank?
 
-  def update
-    permitted = (@user ? post_params_without_user : post_params)
-    if @post.update(permitted)
-      redirect_to redirect_target(@post), notice: "Post updated."
+      if @post.save
+        redirect_to redirect_target(@post), notice: "Post created."
+      else
+        flash.now[:alert] = "Please correct the errors below."
+        render :new, status: :unprocessable_entity
+      end
     else
-      flash.now[:alert] = "Please correct the errors below."
-      render :edit, status: :unprocessable_entity
+      # This should not happen since authentication is required, but just in case
+      redirect_to new_user_session_path, alert: "You must be signed in to create posts."
     end
   end
 
@@ -53,7 +57,7 @@ class PostsController < ApplicationController
     redirect_to (@user ? user_posts_path(@user) : posts_path), notice: "Post deleted."
   end
 
-  # No published_at logic here anymore
+
   def publish
     @post.status = 'published'
     if @post.save
@@ -61,6 +65,20 @@ class PostsController < ApplicationController
     else
       redirect_to edit_post_path(@post), alert: "Could not publish post."
     end
+  end
+
+  def toggle_like
+    existing_like = Like.find_by(user: current_user, likeable: @post)
+
+    if existing_like
+      existing_like.destroy
+      notice = "Unliked successfully."
+    else
+      Like.create(user: current_user, likeable: @post)
+      notice = "Liked successfully."
+    end
+
+    redirect_to redirect_target(@post), notice: notice
   end
 
   def archive
@@ -79,16 +97,32 @@ class PostsController < ApplicationController
   end
 
   def set_post
-    @post = @user ? @user.posts.find(params[:id]) : Post.find(params[:id])
+    if @user
+      @post = @user.posts.find(params[:id])
+    else
+      @post = Post.find(params[:id])
+    end
+  rescue ActiveRecord::RecordNotFound
+    flash[:alert] = "Post not found."
+    redirect_to posts_path
   end
 
-  # Strong params
+  def authorize_post_owner
+    unless @post.user == current_user
+      redirect_to posts_path, alert: "You can only access your own content."
+    end
+  end
+
+  def requires_ownership?
+    ['edit', 'update', 'destroy', 'publish', 'archive'].include?(action_name)
+  end
+
   def post_params
-    params.require(:post).permit(:user_id, :title, :body, :status) # removed :published_at
+    params.require(:post).permit(:user_id, :title, :body, :status)
   end
 
   def post_params_without_user
-    params.require(:post).permit(:title, :body, :status)           # removed :published_at
+    params.require(:post).permit(:title, :body, :status)
   end
 
   def redirect_target(post)

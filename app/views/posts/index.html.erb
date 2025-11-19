@@ -1,14 +1,10 @@
-<% if @user %>
-  <h1>Posts by <%= @user.name %></h1>
-<% else %>
-  <h1>All Posts</h1>
-<% end %>
+<h1><%= @user ? "Posts by #{@user.name}" : "All Posts" %></h1>
 
 <table>
 <thead>
   <tr>
     <th>Title</th>
-    <% unless @user %><th>Author</th><% end %>
+    <% if @show_all_users %><th>Author</th><% end %>
     <th>Status</th>
     <th>Created At</th>
     <th>Actions</th>
@@ -18,7 +14,7 @@
   <% @posts.each do |post| %>
     <tr>
       <td><%= link_to (post.title.presence || "(no title)"), post %></td>
-      <% unless @user %>
+      <% if @show_all_users %>
         <td>
           <% if post.user %>
             <%= link_to (post.user.name.presence || post.user.email), post.user %>
@@ -30,31 +26,37 @@
       <td><%= post.status %></td>
       <td><%= post.created_at&.to_s(:db) || "-" %></td>
       <td style="white-space:nowrap;">
-        <%= link_to "Show", post %> |
-        <%= link_to "Edit", edit_post_path(post) %> |
-        <% if post.status != "published" %>
-          <%= link_to "Publish", publish_post_path(post),
-                      method: :put,
-                      data: { confirm: "Publish this post?" } %> |
+        <%= link_to "Show", post %>
+        <% if user_signed_in? && post.user == current_user %>
+          | <%= link_to "Edit", edit_post_path(post) %>
+          <% if post.status != "published" %>
+            | <%= link_to "Publish", publish_post_path(post),
+                        method: :put,
+                        data: { confirm: "Publish this post?" } %>
+          <% end %>
+          <% if post.status != "archived" %>
+            | <%= link_to "Archive", archive_post_path(post),
+                        method: :put,
+                        data: { confirm: "Archive this post?" } %>
+          <% end %>
+          | <%= link_to "Delete", post_path(post),
+                      method: :delete,
+                      data: { confirm: "Delete this post?" } %>
+        <% elsif !user_signed_in? %>
+          | <%= link_to "Sign in to edit", new_user_session_path %>
         <% end %>
-        <% if post.status != "archived" %>
-          <%= link_to "Archive", archive_post_path(post),
-                      method: :put,
-                      data: { confirm: "Archive this post?" } %> |
-        <% end %>
-        <%= link_to "Delete", post_path(post),
-                    method: :delete,
-                    data: { confirm: "Delete this post?" } %>
       </td>
     </tr>
   <% end %>
 </tbody>
 </table>
 
-<p>
-  <% if @user %>
-    <%= link_to "New Post for #{@user.name}", new_user_post_path(@user) %>
-  <% else %>
+<% if user_signed_in? %>
+  <p>
     <%= link_to "New Post", new_post_path %>
-  <% end %>
-</p>
+  </p>
+<% else %>
+  <p>
+    <%= link_to "Sign in to create your first post", new_user_session_path %>
+  </p>
+<% end %>

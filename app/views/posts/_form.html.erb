@@ -2,7 +2,7 @@
 <%= render "shared/errors", record: post %>
 
 <% if user.present? %>
-  <%# Nested: /users/:user_id/posts %>
+
   <%= form_with model: [user, post], local: true do |f| %>
     <%= render "fields", f: f %>
     <div>
@@ -10,7 +10,7 @@
     </div>
   <% end %>
 <% else %>
-  <%# Top-level: /posts (allow selecting a user) %>
+
   <%= form_with model: post, local: true do |f| %>
     <div>
       <%= f.label :user_id, "Author" %><br>

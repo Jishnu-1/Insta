@@ -2,14 +2,14 @@
 <p><strong>Email:</strong> <%= @user.email %></p>
 
 <p>
-  <%= link_to "Edit User", edit_user_path(@user) %> |
-  <%= link_to "All Users", users_path %> |
-  <%= link_to "New Post for #{@user.name}", new_user_post_path(@user) %>
-</p>
-
-<hr>
-
-<h2><%= @user.name %>'s Posts</h2>
+  <% if user_signed_in? && @user == current_user %>
+    <%= link_to "Edit Profile", edit_user_path(@user) %> |
+  <% end %>
+  <%= link_to "My Posts", user_posts_path(current_user) %> |
+  <%= link_to "Back to All Posts", posts_path %>
+  <% if user_signed_in? && @user == current_user %>
+    | <%= link_to "New Post", new_post_path %>
+  <% end %>
 
 <% if @user.posts.exists? %>
   <table>

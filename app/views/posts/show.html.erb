@@ -20,8 +20,65 @@
 
 <hr>
 
+<!-- Likes Section -->
+<div class="likes-section">
+  <strong>Likes:</strong> <%= @post.likes.count %>
+  <% if user_signed_in? %>
+    <%
+      user_has_liked = @post.likes.exists?(user: current_user)
+    %>
+    <%= form_tag toggle_like_post_path(@post), method: :post do %>
+      <%= submit_tag user_has_liked ? "Unlike" : "Like", data: { confirm: user_has_liked ? "Unlike this post?" : "Like this post?" } %>
+    <% end %>
+  <% else %>
+    <%= link_to "Sign in to like this post", new_user_session_path %>
+  <% end %>
+</div>
+
+<hr>
+
+<!-- Comments Section -->
+<h2>Comments (<%= @post.comments.count %>)</h2>
+
+<% if @post.comments.any? %>
+  <div class="comments-list">
+    <% @post.comments.each do |comment| %>
+      <div class="comment">
+        <strong><%= comment.user.name %>:</strong>
+        <p><%= simple_format(comment.body) %></p>
+        <small>Posted <%= time_ago_in_words(comment.created_at) %> ago</small>
+        <% if user_signed_in? && comment.user == current_user %>
+          <%= link_to "Delete", post_comment_path(@post, comment),
+                      method: :delete,
+                      data: { confirm: "Delete this comment?" } %>
+        <% end %>
+      </div>
+      <hr>
+    <% end %>
+  </div>
+<% else %>
+  <p>No comments yet.</p>
+<% end %>
+
+<!-- Comment Form -->
+<% if user_signed_in? %>
+<div class="comment-form">
+  <h3>Add a comment</h3>
+  <%= form_for([@post, Comment.new]) do |f| %>
+    <div class="field">
+      <%= f.label :body %>
+      <%= f.text_area :body, rows: 4, required: true %>
+    </div>
+    <div class="actions">
+      <%= f.submit "Post Comment" %>
+    </div>
+  <% end %>
+</div>
+<% else %>
+<p><%= link_to "Sign in to add a comment", new_user_session_path %></p>
+<% end %>
+
 <p>
-  <%= link_to "Edit", edit_post_path(@post) %> |
   <%= link_to "All Posts", posts_path %>
   <% if @post.user %>
     | <%= link_to "Back to #{@post.user.name}", @post.user %>
@@ -31,10 +88,11 @@
 <p>
   <% if @post.status != "published" %>
     <%= link_to "Publish", publish_post_path(@post),
-                data: { turbo_method: :put, turbo_confirm: "Publish this post?" } %>
+                method: :put,
+                data: { confirm: "Publish this post?" } %>
   <% end %>
   <% if @post.status != "archived" %>
     | <%= link_to "Archive", archive_post_path(@post),
-                  data: { turbo_method: :put, turbo_confirm: "Archive this post?" } %>
+                  method: :put,
+                  data: { confirm: "Archive this post?" } %>
   <% end %>
-</p>
